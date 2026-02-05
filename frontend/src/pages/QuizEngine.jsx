@@ -12,7 +12,8 @@ export default function QuizEngine() {
     const [currentQIndex, setCurrentQIndex] = useState(0);
     const [responses, setResponses] = useState({});
     const [isViolation, setIsViolation] = useState(false);
-
+    //
+     const [reviewMarked, setReviewMarked] = useState(new Set());
     const engineRef = useRef(null);
     const guestEmail = sessionStorage.getItem(`quiz_email_${id}`);
 
@@ -135,7 +136,18 @@ export default function QuizEngine() {
         setResponses(newResponses);
         api.post(`/quizzes/${id}/update_responses/`, { responses: newResponses, email: guestEmail });
     };
+    //question to be reviewed
+     const handleMarkForReview = (qId) => {
+        const newReviewMarked = new Set(reviewMarked);
+        if (newReviewMarked.has(qId)) {
+            newReviewMarked.delete(qId);
+        } else {
+            newReviewMarked.add(qId);
+        }
+        setReviewMarked(newReviewMarked);
+    };
 
+    //clearing the selected option
     const handleClearAnswer = (qId) => {
         const newResponses = { ...responses };
         if (newResponses[qId]) delete newResponses[qId];
@@ -196,6 +208,7 @@ export default function QuizEngine() {
                                 key={q.id}
                                 onClick={() => setCurrentQIndex(idx)}
                                 className={`w-full aspect-square rounded-xl text-xs font-bold transition-all flex items-center justify-center border ${currentQIndex === idx ? 'bg-cyan-600 border-cyan-500 text-white shadow-[0_0_15px_rgba(8,145,178,0.4)]' :
+                                     reviewMarked.has(q.id) ? 'bg-amber-500/20 border-amber-500/60 text-amber-400 shadow-[0_0_15px_rgba(217,119,6,0.3)]' :
                                     responses[q.id] ? 'bg-green-500/10 border-green-500/20 text-green-500' : 'bg-white/5 border-white/5 text-gray-500 hover:border-white/20'}`}
                             >
                                 {idx + 1}
@@ -258,11 +271,30 @@ export default function QuizEngine() {
                         </div>
 
                         <div className="flex justify-between items-center mt-20 pt-10 border-t border-white/10">
-                            <button
-                                disabled={currentQIndex === 0}
-                                onClick={() => setCurrentQIndex(prev => prev - 1)}
-                                className="px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 hover:bg-white/5 disabled:opacity-10"
-                            >Previous</button>
+                              <div className="flex gap-4">
+                                <button
+                                    disabled={currentQIndex === 0}
+                                    onClick={() => setCurrentQIndex(prev => prev - 1)}
+                                    className="px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 hover:bg-white/5 disabled:opacity-10"
+                                >Previous</button>
+                                 <button
+                                    onClick={() => handleMarkForReview(currentQ.id)}
+                                    className={`px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+                                        reviewMarked.has(currentQ.id)
+                                            ? 'bg-amber-500/30 border-amber-500/60 text-amber-300 hover:bg-amber-500/50'
+                                            : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'
+                                    }`}
+                                >
+                                    {reviewMarked.has(currentQ.id) ? '★ Marked' : '☆ Mark for Review'}
+                                </button>
+                                
+                                {responses[currentQ?.id] && (
+                                    <button
+                                        onClick={() => handleClearAnswer(currentQ.id)}
+                                        className="px-10 py-4 bg-orange-600/20 hover:bg-orange-600 text-orange-500 hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-orange-500/20 hover:border-orange-500/50"
+                                    >Clear Answer</button>
+                                )}
+                            </div>
                             <div className="flex gap-4">
                                {currentQIndex < (quiz?.questions.length - 1) && (
                                     <button onClick={() => setCurrentQIndex(prev => prev + 1)} className="px-12 py-4 bg-cyan-600 hover:bg-cyan-500 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-cyan-500/20">Next</button>
