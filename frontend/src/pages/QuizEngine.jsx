@@ -136,6 +136,13 @@ export default function QuizEngine() {
         api.post(`/quizzes/${id}/update_responses/`, { responses: newResponses, email: guestEmail });
     };
 
+    const handleClearAnswer = (qId) => {
+        const newResponses = { ...responses };
+        if (newResponses[qId]) delete newResponses[qId];
+        setResponses(newResponses);
+        api.post(`/quizzes/${id}/update_responses/`, { responses: newResponses, email: guestEmail });
+    };
+
     const handleSubmit = async (isAuto = false) => {
         if (!isAuto && !window.confirm("Finalize transmission?")) return;
         setLoading(true);
@@ -257,9 +264,13 @@ export default function QuizEngine() {
                                 className="px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 hover:bg-white/5 disabled:opacity-10"
                             >Previous</button>
                             <div className="flex gap-4">
-                                {currentQIndex < (quiz?.questions.length - 1) ? (
+                               {currentQIndex < (quiz?.questions.length - 1) && (
                                     <button onClick={() => setCurrentQIndex(prev => prev + 1)} className="px-12 py-4 bg-cyan-600 hover:bg-cyan-500 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-cyan-500/20">Next</button>
-                                ) : (
+                                )}
+
+                                <button onClick={() => handleClearAnswer(currentQ?.id)} className="px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10 hover:bg-white/5">Clear Answer</button>
+
+                                {(timeLeft !== null && timeLeft <= 600) && (
                                     <button onClick={() => handleSubmit(false)} className="px-12 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-blue-500/20">Finalize</button>
                                 )}
                             </div>
