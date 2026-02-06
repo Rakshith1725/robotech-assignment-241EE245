@@ -201,6 +201,21 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    'DEFAULT_THROTTLE_CLASSES': [
+        'quizzes.throttles.QuizSubmissionThrottle',
+        'quizzes.throttles.QuizJoinThrottle',
+        'quizzes.throttles.QuizStartThrottle',
+        'quizzes.throttles.QuizUpdateResponsesThrottle',
+        'quizzes.throttles.FormSubmissionThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'quiz_submission': '10/hour',
+        'anon_quiz_submission': '5/hour',
+        'quiz_join': '30/hour',
+        'quiz_start': '20/hour',
+        'quiz_update_responses': '100/hour',
+        'form_submission': '30/hour',
+    }
 }
 
 from datetime import timedelta

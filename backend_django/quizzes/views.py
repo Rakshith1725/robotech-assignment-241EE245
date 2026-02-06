@@ -6,6 +6,12 @@ from datetime import timedelta
 from .models import Quiz, Question, Option, QuizAttempt
 from .serializers import QuizSerializer, QuestionSerializer, OptionSerializer, QuizAttemptSerializer, PublicQuizSerializer
 from users.permissions import GlobalPermission
+from .throttles import (
+    QuizSubmissionThrottle,
+    QuizJoinThrottle,
+    QuizStartThrottle,
+    QuizUpdateResponsesThrottle
+)
 
 class QuizViewSet(viewsets.ModelViewSet):
     queryset = Quiz.objects.all().order_by('-created_at')
@@ -34,7 +40,7 @@ class QuizViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(creator=self.request.user)
 
-    @action(detail=False, methods=['post', 'get'], permission_classes=[permissions.AllowAny])
+    @action(detail=False, methods=['post', 'get'], permission_classes=[permissions.AllowAny], throttle_classes=[QuizJoinThrottle])
     def join_by_code(self, request):
         code = request.data.get('code')
         if not code:
@@ -85,7 +91,7 @@ class QuizViewSet(viewsets.ModelViewSet):
             return QuizAttempt.objects.filter(quiz=quiz, candidate_email=email.lower()).first()
         return None
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny])
+    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny], throttle_classes=[QuizStartThrottle])
     def start_quiz(self, request, pk=None):
         quiz = self.get_object()
         attempt = self._get_attempt(request, quiz)
@@ -106,7 +112,7 @@ class QuizViewSet(viewsets.ModelViewSet):
         
         return Response(QuizAttemptSerializer(attempt).data)
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny])
+    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny], throttle_classes=[QuizSubmissionThrottle])
     def submit_quiz(self, request, pk=None):
         quiz = self.get_object()
         attempt = self._get_attempt(request, quiz)
@@ -145,7 +151,7 @@ class QuizViewSet(viewsets.ModelViewSet):
         attempt.submitted_at = timezone.now()
         attempt.save()
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny])
+    @action(detail=True, methods=['post'], permission_classes=[permissions.AllowAny], throttle_classes=[QuizUpdateResponsesThrottle])
     def update_responses(self, request, pk=None):
         quiz = self.get_object()
         attempt = self._get_attempt(request, quiz)

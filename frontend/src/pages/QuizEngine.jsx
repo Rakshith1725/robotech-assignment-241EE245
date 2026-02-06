@@ -319,7 +319,7 @@ export default function QuizEngine() {
                                             : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'
                                     }`}
                                 >
-                                    {reviewMarked.has(currentQ.id) ? '★ Marked' : '☆ Mark for Review'}
+                                    {reviewMarked.has(currentQ.id) ? 'Marked' : 'Mark for Review'}
                                 </button>
                                 
                                 {responses[currentQ?.id] && (
