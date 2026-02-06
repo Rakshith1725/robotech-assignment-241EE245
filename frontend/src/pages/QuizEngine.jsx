@@ -13,7 +13,9 @@ export default function QuizEngine() {
     const [responses, setResponses] = useState({});
     const [isViolation, setIsViolation] = useState(false);
     //
-     const [reviewMarked, setReviewMarked] = useState(new Set());
+    const [reviewMarked, setReviewMarked] = useState(new Set());
+    const [filter, setFilter] = useState('ALL');
+
     const engineRef = useRef(null);
     const guestEmail = sessionStorage.getItem(`quiz_email_${id}`);
 
@@ -155,6 +157,18 @@ export default function QuizEngine() {
         api.post(`/quizzes/${id}/update_responses/`, { responses: newResponses, email: guestEmail });
     };
 
+    useEffect(() => {
+        if (!quiz) return;
+        const visible = quiz.questions.map((q, idx) => {
+            const status = reviewMarked.has(q.id) ? 'REVIEW' : (responses[q.id] ? 'ANSWERED' : 'UNANSWERED');
+            return { idx, show: filter === 'ALL' ? true : status === filter };
+        }).filter(x => x.show).map(x => x.idx);
+        if (visible.length === 0) return;
+        if (!visible.includes(currentQIndex)) {
+            setCurrentQIndex(visible[0]);
+        }
+    }, [filter, quiz, responses, reviewMarked]);
+
     const handleSubmit = async (isAuto = false) => {
         if (!isAuto && !window.confirm("Finalize transmission?")) return;
         setLoading(true);
@@ -202,18 +216,38 @@ export default function QuizEngine() {
             <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-4">
                 <div className="hidden lg:flex flex-col bg-[#08080c] border-r border-white/5 p-8 overflow-y-auto no-scrollbar">
                     <h3 className="text-[10px] font-black text-gray-600 uppercase tracking-[0.3em] mb-8">Navigation Web</h3>
+                    <div className="mb-6 flex gap-2">
+                        {['ALL','ANSWERED','UNANSWERED','REVIEW'].map(f => {
+                            const getCount = () => {
+                                if (!quiz) return 0;
+                                return quiz.questions.filter(q => {
+                                    const status = reviewMarked.has(q.id) ? 'REVIEW' : (responses[q.id] ? 'ANSWERED' : 'UNANSWERED');
+                                    return f === 'ALL' ? true : status === f;
+                                }).length;
+                            };
+                            return (
+                                <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1 text-[10px] font-black rounded-lg uppercase tracking-widest transition-all ${filter === f ? 'bg-cyan-600 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10'}`}>
+                                    {f === 'ALL' ? 'All' : (f === 'REVIEW' ? 'Marked' : f.charAt(0) + f.slice(1).toLowerCase())} ({getCount()})
+                                </button>
+                            );
+                        })}
+                    </div>
                     <div className="grid grid-cols-4 gap-3">
-                        {quiz.questions.map((q, idx) => (
-                            <button
-                                key={q.id}
-                                onClick={() => setCurrentQIndex(idx)}
-                                className={`w-full aspect-square rounded-xl text-xs font-bold transition-all flex items-center justify-center border ${currentQIndex === idx ? 'bg-cyan-600 border-cyan-500 text-white shadow-[0_0_15px_rgba(8,145,178,0.4)]' :
-                                     reviewMarked.has(q.id) ? 'bg-amber-500/20 border-amber-500/60 text-amber-400 shadow-[0_0_15px_rgba(217,119,6,0.3)]' :
-                                    responses[q.id] ? 'bg-green-500/10 border-green-500/20 text-green-500' : 'bg-white/5 border-white/5 text-gray-500 hover:border-white/20'}`}
-                            >
-                                {idx + 1}
-                            </button>
-                        ))}
+                          {quiz.questions.map((q, idx) => {
+                            const status = reviewMarked.has(q.id) ? 'REVIEW' : (responses[q.id] ? 'ANSWERED' : 'UNANSWERED');
+                            if (filter !== 'ALL' && status !== filter) return null;
+                            return (
+                                <button
+                                    key={q.id}
+                                    onClick={() => setCurrentQIndex(idx)}
+                                    className={`w-full aspect-square rounded-xl text-xs font-bold transition-all flex items-center justify-center border ${currentQIndex === idx ? 'bg-cyan-600 border-cyan-500 text-white shadow-[0_0_15px_rgba(8,145,178,0.4)]' :
+                                        status === 'REVIEW' ? 'bg-amber-500/20 border-amber-500/60 text-amber-400 shadow-[0_0_15px_rgba(217,119,6,0.3)]' :
+                                        status === 'ANSWERED' ? 'bg-green-500/10 border-green-500/20 text-green-500' : 'bg-white/5 border-white/5 text-gray-500 hover:border-white/20'}`}
+                                >
+                                    {idx + 1}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
